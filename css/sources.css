@@ -1,0 +1,124 @@
+/* Спільний хедер, палітра й базова типографія підключаються з pages.css. */
+.sources-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #f7f4eb;
+}
+.sources-main {
+  width: 100%;
+  max-width: 1200px;
+  padding: clamp(32px, 5vw, 64px) clamp(20px, 4vw, 40px) 58px;
+  flex: 1;
+}
+.sources-heading {
+  border-bottom: 1px solid #d9d2bf;
+  margin-bottom: 32px;
+  padding-bottom: 24px;
+}
+.sources-heading h1 {
+  font: 700 clamp(42px, 5.5vw, 68px)/1.08 Georgia, serif;
+  letter-spacing: -.045em;
+  margin: 0;
+}
+.sources-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.source-card {
+  display: flex;
+  flex-direction: column;
+  background: #fdf9f0;
+  border: 1px solid #dfd6c3;
+  border-radius: 12px;
+  overflow: hidden;
+  min-width: 0;
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.source-cover-link {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #e6deca;
+  border-bottom: 1px solid #dfd6c3;
+}
+.source-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .35s ease;
+}
+.source-manuscript { object-position: center 40%; }
+.source-map { object-position: center; }
+.source-book { object-position: center; }
+.source-image-note {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #173b33e8;
+  color: #fff8e8;
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 6px 10px;
+}
+.source-body {
+  padding: 22px 20px 23px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.source-body h2 {
+  font: 700 clamp(23px, 2vw, 28px)/1.18 Georgia, serif;
+  margin: 0 0 12px;
+  color: #173b33;
+  letter-spacing: -.015em;
+}
+.source-details {
+  color: #62665b;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 24px;
+}
+.source-link {
+  color: #275d4a;
+  font-size: 14px;
+  font-weight: 600;
+  text-underline-offset: 4px;
+  margin-top: auto;
+  align-self: flex-start;
+}
+.source-link span { display: inline-block; }
+.source-link:hover { color: #846d3f; }
+.source-cover-link:focus-visible { outline: 3px solid #a68b58; outline-offset: -4px; }
+.source-link:focus-visible { outline: 2px solid #a68b58; outline-offset: 4px; }
+.sources-footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  border-top: 1px solid #d9d2bf;
+}
+.sources-footer a { color: inherit; text-underline-offset: 3px; }
+@media (hover: hover) {
+  .source-card:hover { border-color: #b7a47c; box-shadow: 0 6px 25px #173b3310; transform: translateY(-3px); }
+  .source-cover-link:hover .source-cover { transform: scale(1.045); }
+}
+@media (max-width: 1000px) {
+  .sources-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .source-body h2 { font-size: 28px; }
+}
+@media (max-width: 520px) {
+  .sources-grid { grid-template-columns: 1fr; gap: 19px; }
+  .sources-heading { margin-bottom: 24px; }
+  .source-body h2 { font-size: 26px; }
+  .sources-footer { gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .source-card, .source-cover { transition: none; }
+  .source-card:hover, .source-cover-link:hover .source-cover { transform: none; }
+}
