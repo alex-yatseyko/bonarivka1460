@@ -1,10 +1,10 @@
 (async()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const json=async id=>{const r=await fetch(`data/${id}.json`);if(!r.ok)throw Error(id+": "+r.status);return r.json()};
+const json=async id=>{const r=await fetch(`data/${id}.json`,{cache:"no-cache"});if(!r.ok)throw Error(id+": "+r.status);return r.json()};
 const icon=k=>'<svg aria-hidden="true" class="ico"><use href="#i-'+k+'"></use></svg>';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const bytes=async path=>{const r=await fetch(path);if(!r.ok)throw Error(path+': '+r.status);return new Uint8Array(await r.arrayBuffer())};
+const bytes=async path=>{const r=await fetch(path,{cache:"no-cache"});if(!r.ok)throw Error(path+': '+r.status);return new Uint8Array(await r.arrayBuffer())};
 const plain=s=>String(s).toLowerCase().replace(/ł/g,'l').replace(/ґ/g,'г').replace(/[’ʼ‘`']/g,'').normalize('NFD').replace(/[\u0300-\u0304\u0306-\u030c]/g,'').replace(/[^а-яіїєa-z0-9]+/gu,' ').trim();
 const date=s=>s?s.split('-').reverse().join('.'):'';
 const count=(n,a='запис',b='записи',c='записів')=>n+' '+(n%100>=11&&n%100<=14?c:n%10===1?a:n%10>=2&&n%10<=4?b:c);
@@ -27,6 +27,7 @@ const ordered=a=>[...a].sort((a,b)=>(a.no||999)-(b.no||999)||a.p-b.p);
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const villageName='Бонарівка';
 const yr=e=>e.event_date.slice(0,4);
+const sourceLabel=(e,label)=>e.original_url.includes('/jednostka/')?'Архівна книга · скан №'+e.scan:label;
 const stripKey=e=>'m'+e.scan+'-'+e.row_on_scan;
 const stamp=e=>e.event_date.length===7?'Жовтень 1824':date(e.event_date)+(e.check_date?' ?':'');
 const site=h=>h.no?'№'+h.no:h.p===76?'Дзв.':h.p===77?'Церква':'—';
@@ -85,13 +86,35 @@ function init(data0){
    }
   }
  }
+ // Keep the source mentions distinct while showing the author's identifications.
+ const identities=Array.isArray(data.identities)?data.identities:[];
+ const groups=new Map();
+ for(const row of identities){
+  if(!groups.has(row.person_id))groups.set(row.person_id,new Set());
+  const members=groups.get(row.person_id);
+  members.add(byMention.get(row.mention_id));
+  if(row.parcel!=null)members.add(byPlot.get(row.parcel).m);
+ }
  for(const o of data.pairs){
   const a=byMention.get(o.mention_a),b=byMention.get(o.mention_b);
   a.matches.push({other:b,confidence:o.confidence,basis:o.basis});b.matches.push({other:a,confidence:o.confidence,basis:o.basis});
  }
+ for(const [personId,members] of groups){
+  const row=identities.find(r=>r.person_id===personId);
+  for(const m of members)for(const other of members){
+   if(other===m)continue;
+   const existing=m.matches.find(x=>x.other===other);
+   const match={other,confidence:row.attribution,basis:row.basis+(existing?' '+existing.basis:'')};
+   if(existing)Object.assign(existing,match);
+   else m.matches.push(match);
+  }
+ }
+ const offices=byId(data.offices||[],'mention_id');
  for(const m of people){
+  m.office=offices.get(m.mention_id);
   m.keys=unique([m.surname_key,m.maiden_key].filter(Boolean));
   m.tokens=unique([m.given_uk,m.given_latin_normalized,({Теодосія:"Теодозія",Теодозія:"Теодосія",Пелагія:"Пелагея",Миколай:"Микола",Юрій:"Георгій",Йосиф:"Йосип"})[m.given_uk],...m.keys.flatMap(k=>[...lex.get(k)||[]])].filter(Boolean).map(plain));
+  if(m.office)m.tokens.push(...plain(m.office.office_uk+' '+m.office.office_latin).split(' '));
   m.title=m.h?m.h.reading:m.e.title_uk;
  }
  byKey=byId(people,'id');
@@ -242,7 +265,7 @@ function roleMatch(m,r){
  const c=m.role_code;
  if(r==='maiden')return !!m.maiden_key;
  if(r==='direct')return m.h?m.h.role==='власник у протоколі'&&!m.h.owner.includes('?'):m.surname_basis==='Прочитано в записі'&&!m.surname_uncertain;
- return ({main:['d','b','g','x'],parent:['f','m','bf','bm','gf','gm'],grand:['ff','fm','mf','mm','gmf','gmm','bmf','bmm'],witness:['w','z','t1','t2']})[r]?.includes(c)
+ return ({main:['d','b','g','x','x2'],parent:['f','m','bf','bm','gf','gm'],grand:['ff','fm','mf','mm','gmf','gmm','bmf','bmm'],witness:['w','z','t1','t2']})[r]?.includes(c)
 }
 function chosenAddr(m,q){
  const hh=q.nos.length?m.hm.filter(h=>q.nos.every(n=>h.no===n)):m.hm;
@@ -334,11 +357,15 @@ function contacts(m){
  if(!shown.length)return '';
  return shown.map(k=>cap(k.type)+' — '+esc(k.m.display_uk)).join(' · ')
 }
+function officeNote(m){
+ const o=m.office;
+ return o?'<div class="context"><b>'+esc(o.office_uk)+'</b> · <i>'+esc(o.office_latin)+'</i><br>'+esc(o.note_uk)+'</div>':'';
+}
 function who(m){
  return '<article class="entry" data-hit="'+m.id+'"><div class="pathline"><span class="microlabel">'+esc(m.h?'Кадастр':m.role)+'</span> · <time>'+(m.h?'1851':stamp(m.e))+'</time> · '+m.address.map(jumpAddr).join(' / ')+'</div>'+
- '<h3>'+esc(m.display_uk)+'</h3><div class="dim">'+(m.h?detailLine(m)+'<br>'+esc(m.h.reading):cap(m.kind)+' · '+detailLine(m))+'</div>'+
+ '<h3>'+esc(m.display_uk)+'</h3>'+officeNote(m)+'<div class="dim">'+(m.h?detailLine(m)+'<br>'+esc(m.h.reading):cap(m.kind)+' · '+detailLine(m))+'</div>'+
  (contacts(m)?'<div class="context">'+contacts(m)+'</div>':'')+
- (m.matches.length?'<div class="clue">'+option('data-related="'+m.id+'"','Можливі збіги · '+m.matches.length,'rowbtn','columns-2')+'</div>':'')+
+ (m.matches.length?'<div class="clue">'+option('data-related="'+m.id+'"','Зіставлення · '+m.matches.length,'rowbtn','columns-2')+'</div>':'')+
  '<div class="bottom">'+(m.h?option('data-plot="'+m.h.p+'"','До хати','rowbtn','map-pin'):option('data-detail="'+m.id+'"','Весь запис','rowbtn','book-open'))+proofLink(m)+tag(m)+'</div></article>';
 }
 function eventRow(e,inside=false){
@@ -373,7 +400,7 @@ function renderList(){
   const msg=view==='events'&&shownH.length?'Для цих номерів у вибірці немає метричних подій. Перегляньте записи кадастру.':view==='houses'&&shownM.length?'У цих згадок інша місцевість або номер поза кадастровим переліком.':'Спробуйте частину прізвища або приберіть один із фільтрів. У книгах ще є неопрацьовані сторінки.';
   html='<div class="empty"><strong>Збігів у цьому розділі немає</strong>'+msg+'<div class="bottom">'+(shownH.length?option('data-view="houses"','Хати','pill'):'')+(shownM.length?option('data-view="people"','Згадки','pill'):'')+option('data-reset="1"','Очистити пошук','pill')+'</div></div>';
  }
- $('list').innerHTML=html+'<div class="marknotes">У вибірці 54 події за 1870 рік і 13 раніших записів. Відсутність події в атласі ще не означає, що її немає в книзі. '+option('data-help="1"','Джерела й охоплення','inlinehouse')+'</div>';
+ $('list').innerHTML=html+'<div class="marknotes">Кількість подій у вибірці — '+events.length+'. Відсутність події в атласі ще не означає, що її немає в книзі. '+option('data-help="1"','Джерела й охоплення','inlinehouse')+'</div>';
  $('list').scrollTop=0;
 }
 function rowPic(key,text){
@@ -461,7 +488,7 @@ function source(key){
  }else{
   const e=events.find(o=>stripKey(o)===key);
   if(!e)return;
-  proofPic(cap(e.event_type)+' · '+stamp(e),'<b>'+esc(e.title_uk)+'</b> &nbsp; '+esc(eventLabel(e))+' · рядок '+e.row_on_scan,key,url(e.original_url,'Скан '+e.scan),
+  proofPic(cap(e.event_type)+' · '+stamp(e),'<b>'+esc(e.title_uk)+'</b> &nbsp; '+esc(eventLabel(e))+' · рядок '+e.row_on_scan,key,url(e.original_url,sourceLabel(e,'Скан '+e.scan)),
   esc(e.excerpt_latin)+(e.review_note?'<br><br>'+esc(e.review_note):''));
  }
  if(wasOpen&&returnTo){
@@ -473,7 +500,7 @@ function source(key){
 function pairBtn(m,n){return option('data-pair="'+m.id+','+n.id+'"','Зіставити','tagger','columns-2')}
 function relatedHTML(m){
  if(!m.matches.length)return '';
- return '<div class="helpbox"><div class="sectionlabel">Можливий збіг · '+esc(m.display_uk)+'</div>'+m.matches.map(({other:o,confidence:c,basis:b})=>'<div class="meet"><div class="comparebar"><strong>'+stamp(o.e)+' · '+esc(o.role)+'</strong>'+pairBtn(m,o)+'</div><div class="dim">'+cap(c)+' · '+esc(b)+'</div></div>').join('')+'</div>';
+ return '<div class="helpbox"><div class="sectionlabel">Зіставлення · '+esc(m.display_uk)+'</div>'+m.matches.map(({other:o,confidence:c,basis:b})=>'<div class="meet"><div class="comparebar"><strong>'+(o.h?'1851 · '+siteTitle(o.h):stamp(o.e))+' · '+esc(o.role)+'</strong>'+pairBtn(m,o)+'</div><div class="dim">'+cap(c)+' · '+esc(b)+'</div></div>').join('')+'</div>';
 }
 function matchDialog(id){
  const m=byKey.get(id);
@@ -484,7 +511,7 @@ function eventDetail(e,id=''){
  returnTo=()=>eventDetail(e,id);
  const indexes=e.ms.filter(m=>m.id===id||(!id&&last.any&&last.keys.has(m.id)));
  const all=unique([...indexes,...e.ms]);
- const x=all.map(m=>'<div class="pairrow '+(indexes.includes(m)?'named':'')+'"><div><div class="dim">'+esc(cap(m.role))+'</div><b>'+esc(m.display_uk)+'</b>'+
+ const x=all.map(m=>'<div class="pairrow '+(indexes.includes(m)?'named':'')+'"><div><div class="dim">'+esc(cap(m.role))+'</div><b>'+esc(m.display_uk)+'</b>'+officeNote(m)+
  (m.surname_basis!=='Прочитано в записі'?'<div class="dim">'+esc(m.surname_basis)+'</div>':'')+
  (m.maiden_key?'<div class="dim">Дівоче · '+esc(m.maiden_basis)+'</div>':'')+
  (m.keys.length?'<div class="micro">'+m.keys.map(k=>option('data-example="'+esc(k)+'"',esc(k),'inlinehouse')).join(' ')+'</div>':'')+
@@ -495,7 +522,7 @@ function eventDetail(e,id=''){
  openDialog(cap(e.event_type)+' · '+stamp(e),'<h3>'+esc(e.title_uk)+'</h3><p class="details">'+lines+'</p><div class="dim">'+details+'</div>'+
  (e.review_note?'<div class="linknote">'+esc(e.review_note)+'</div>':'')+same+
  rowPic(stripKey(e),'Скан '+e.scan+' · рядок '+e.row_on_scan)+
- '<div class="proofnote">'+esc(e.excerpt_latin)+'</div>'+url(e.original_url,'Оригінал зі сховища')+
+ '<div class="proofnote">'+esc(e.excerpt_latin)+'</div>'+url(e.original_url,sourceLabel(e,'Оригінал зі сховища'))+
  '<div class="microlabel">Люди в записі · '+e.ms.length+'</div><div class="details">'+x+'</div><p class="clue">* Прізвище встановлене за родинним зв’язком. Знак питання означає невпевнене прочитання.</p>'+
  e.ms.map(relatedHTML).join('')+'<div class="micro">'+(chosen.length===2?option('data-compare="1"','Порівняти вибране','pill','columns-2'):'')+'</div>');
 }
@@ -522,13 +549,13 @@ function compareCard(m,num){
  m.links.map(f=>'<b>'+esc(cap(f.type))+'</b> · '+esc(f.m.display_uk));
  if(e?.age_text)properties.push('Вік у записі · '+esc(e.age_text));
  if(e&&e.event_type==='шлюб'&&['g','b'].includes(m.role_code))properties.push(esc(e.details_uk.split(' · ').find(line=>line.toLowerCase().startsWith(m.role))||''));
- return '<div class="comparecard"><div class="microlabel">'+(h?'1851':stamp(e))+' · '+esc(m.role)+'</div><h3>'+esc(m.display_uk)+'</h3><div class="details">'+
+ return '<div class="comparecard"><div class="microlabel">'+(h?'1851':stamp(e))+' · '+esc(m.role)+'</div><h3>'+esc(m.display_uk)+'</h3>'+officeNote(m)+'<div class="details">'+
  (h?'Кадастр':cap(e.event_type)+' · '+esc(e.title_uk))+'<br>'+ (h?'Номер у протоколі':'Номер у метриці')+' · '+m.address.map(jumpAddr).join(' / ')+'</div>'+
  '<div class="helpbox">'+(properties.length?properties.join('<br>'):'У цьому рядку родичів особи не встановлено.')+'</div>'+
  (m.maiden_key?'<div class="dim">Дівоче прізвище · '+esc(m.maiden_basis)+'</div>':'')+
  (e?'<div class="dim">'+esc(m.surname_basis)+'</div>':'')+
  rowPic(key,h?'Протокол · скан '+h.ps+' / '+h.p:'Скан '+e.scan+' · рядок '+e.row_on_scan)+
- '<div class="bottom">'+(h?houseJump(h):eventLink(e))+url(h?h.protocol_url:e.original_url,'Оригінал')+'</div>'+
+ '<div class="bottom">'+(h?houseJump(h):eventLink(e))+url(h?h.protocol_url:e.original_url,h?'Оригінал':sourceLabel(e,'Оригінал'))+'</div>'+
  (e?.review_note?'<div class="clue">'+esc(e.review_note)+'</div>':'')+'</div>'
 }
 function compare(ids){
@@ -536,7 +563,7 @@ function compare(ids){
  const ms=ids.map(id=>byKey.get(id));if(ms.some(m=>!m))return;
  returnTo=()=>compare(ids);
  const [a,b]=ms,match=a.matches.find(m=>m.other===b);
- let note=match?esc(match.basis):'Спершу звірте роль, подружжя та батьків. Однакові імена й номер хати самі по собі не доводять, що йдеться про одну людину.';
+ let note=match?esc(match.confidence+' · '+match.basis):'Спершу звірте роль, подружжя та батьків. Однакові імена й номер хати самі по собі не доводять, що йдеться про одну людину.';
  const study=data.research.find(x=>[a.mention_id,b.mention_id].includes(x.left_mention)&&[a.mention_id,b.mention_id].includes(x.right_mention));
  if(study)note=esc(study.hypothesis+' '+study.next_source);
  if(a.e&&a.e===b.e)note='Дві різні ролі в одному записі. Звірте, через кого кожна людина пов’язана з подією.';
@@ -553,7 +580,7 @@ $('compare').onclick=()=>compare([...chosen]);
 $('clearPins').onclick=()=>{chosen=[];updateTray()};
 function info(){
  returnTo=info;
- const tally=data.coverage.map(d=>'<div class="pairrow">'+url(d.original_url,'Скан '+d.scan)+'<span>'+esc(d.record_type)+' · '+d.indexed_rows+' з '+d.counted_rows+'</span></div>').join('');
+ const tally=data.coverage.map(d=>'<div class="pairrow">'+url(d.original_url,sourceLabel(d,'Скан '+d.scan))+'<span>'+esc(d.record_type)+' · '+d.indexed_rows+' з '+d.counted_rows+'</span></div>').join('');
  openDialog('Як читати атлас','<div class="microlabel">Бонарівка · Bonarówka</div>'+
  '<p>Введіть одне прізвище або повне ім’я. Пошук упізнає, наприклад, Лиско, Lisko та Łysko. Дівочі прізвища теж індексовані. Пошук враховує деякі варіанти імен, наприклад Теодосія й Теодозія. У меню «Ще» можна додати ім’я або прізвище родича. Виберіть «Пара», щоб знайти подружжя або спільних батьків дитини. Для пошуку свідка чи будь-кого поруч виберіть «У тому ж записі».</p>'+
  '<div class="microlabel">Мапа та протокол · 1851</div>'+
@@ -562,11 +589,11 @@ function info(){
  '<p>У мозаїці нанесено 136 точок, зокрема 49 приблизних. Дев’ять номерів хат поки без точки. Повтор номера може означати іншу споруду при тому самому господарстві. Власник за кадастром міг не жити в хаті. Пізніші виправлення мапи й зміни нумерації потребують окремої звірки.</p>'+
  '<div class="footlinks">'+url(units.map,'Кадастрова мапа')+url(units.proto,'Протокол')+'</div>'+
  '<div class="microlabel">Метричні книги · вибірка</div>'+
- '<p>Індексовано 67 подій і ' + data.mentions.length + ' персональних згадок. З них 54 події зі сканів 470–473 за 1870 рік і 13 окремих подій за раніші роки. Вибіркові рядки за давніші роки прочитано частково, імена окремих хрещених та інших родичів ще потребують перевірки. У кадастрі ще 144 згадки імен, зокрема про спадкоємців і вдів. Кількість згадок не визначає кількості людей. Відкрита картка хати показує всі опрацьовані події за її номером.</p>'+
+ '<p>Індексовано ' + events.length + ' подій і ' + data.mentions.length + ' персональних згадок. У метричній книзі з Ряшева для кожного запису зазначено номер скану та рядка. Фільтр року враховує дату народження, а не хрещення. Вибіркові рядки за давніші роки прочитано частково, імена окремих хрещених та інших родичів ще потребують перевірки. У кадастрі ще 144 згадки імен, зокрема про спадкоємців і вдів. Кількість згадок не визначає кількості людей. Відкрита картка хати показує всі опрацьовані події за її номером.</p>'+
  '<p>* Прізвище встановлено за родинним зв’язком, зокрема за іменем батька після <i>filia</i>. Знак питання вказує на сумнівне прочитання. † До місця або номера є примітка. Події з припискою Budy збережено окремо. Хрещені батьки та свідки теж доступні через пошук. Усі прочитання попередні.</p>'+
  '<details><summary>Індексовані рядки на кожному скані</summary>'+tally+'</details>'+
  '<div class="footlinks">'+url(units.metr,'Метрична книга')+'</div>'+
- '<p class="dim">Джерело зображень — Archiwum Państwowe w Przemyślu, Szukaj w Archiwach. Для переходу до повного скану потрібен інтернет. Фрагменти збережені в окремих файлах. Мапа використовує Leaflet, база працює через sql.js.</p>');
+ '<p class="dim">Джерела зображень — Archiwum Państwowe w Przemyślu та Archiwum Państwowe w Rzeszowie, Szukaj w Archiwach. Для переходу до повного скану потрібен інтернет. Фрагменти збережені в окремих файлах. Мапа використовує Leaflet, база працює через sql.js.</p>');
 }
 $('info').onclick=info;
 document.addEventListener('click',e=>{
@@ -592,9 +619,11 @@ async function boot(){
   const SQL=await initSqlJs({wasmBinary:await bytes('vendor/sql-wasm.wasm')});
   db=new SQL.Database(await bytes('data/Bonarivka_Atlas.sqlite'));db.run('PRAGMA trusted_schema=OFF; PRAGMA query_only=ON;');
   const read=Object.fromEntries(Object.entries(sql).map(([key,query])=>{
-   let r=db.exec(query)[0];return [key,r.values.map(v=>Object.fromEntries(r.columns.map((n,i)=>[n,v[i]])))];
+   let r=db.exec(query)[0];if(!r)return [key,[]];return [key,r.values.map(v=>Object.fromEntries(r.columns.map((n,i)=>[n,v[i]])))];
   }));
-  if(Object.keys(sql).some(k=>read[k].length!==fallback[k].length))throw Error('Неповна вибірка');
+  // A legacy snapshot can lack identities even when SQLite has them.
+  if(Array.isArray(fallback.identities)&&!read.identities)throw Error('Застаріла схема запитів');
+  if(Object.keys(sql).some(k=>!(k==='identities'&&!Array.isArray(fallback[k]))&&read[k].length!==fallback[k].length))throw Error('Неповна вибірка');
   content=read;dbState='SQLite · лише читання'
  }catch(e){db=null;dbState='Збережена вибірка · SQLite не запустилася в цьому браузері'}
  init(content);document.documentElement.dataset.database=db?'sqlite':'snapshot';

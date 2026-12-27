@@ -14,5 +14,21 @@ with sync_playwright() as p:
  page.locator('#clear').click();page.locator('#kind').select_option('народження');page.locator('#events').click();print(page.locator('#total').inner_text())
  page.locator('#clear').click();page.locator('#toggleFilters').click();page.locator('#house').fill('57');print(page.locator('#total').inner_text())
  page.locator('#clear').click();page.locator('#plus').click();page.locator('#minus').click();page.locator('#spots').click();page.locator('#spots').click()
+ # Older cached files may predate genealogy identities.
+ def legacy_json(route):
+  response=route.fetch()
+  body=response.json()
+  body.get('sql',body).pop('identities',None)
+  route.fulfill(response=response,json=body)
+ page.route('**/data/meta.json',legacy_json)
+ page.route('**/data/snapshot.json',legacy_json)
+ for mode in ['sqlite','snapshot']:
+  if mode=='snapshot':
+   page.route('**/*.sqlite',lambda route:route.abort())
+  page.reload()
+  page.locator(f'html[data-database={mode}]').wait_for(timeout=5000)
+  page.locator('#search').fill('Пащак')
+  assert 'Пащак' in page.locator('#list').inner_text()
+  print('legacy identities',mode,'OK')
  assert not errors,errors
  b.close()
