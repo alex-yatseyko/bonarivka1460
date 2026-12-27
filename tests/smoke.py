@@ -5,7 +5,7 @@ url=os.getenv('ATLAS_URL','http://localhost:8000/')
 with sync_playwright() as p:
  b=p.chromium.launch(); page=b.new_page(viewport={'width':1440,'height':900}); errors=[]
  page.on('pageerror',lambda e:errors.append(str(e)))
- page.goto(url);page.wait_for_function("document.documentElement.dataset.database === 'sqlite'")
+ page.goto(url);page.locator('html[data-database=sqlite]').wait_for(timeout=5000)
  assert not page.locator('#modal').is_visible()
  assert page.locator('#dataBtn,.suggest').count()==0
  assert page.locator('.portal-support').get_attribute('href')=='https://send.monobank.ua/jar/AedtpJLyoS'

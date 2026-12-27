@@ -16,6 +16,7 @@ fallback.cad=cad;
 const pageByParcel = new Map(
  cad.filter(h => h.page_url).map(h => [Number(h.p), h.page_url])
 );
+const archiveHint='<p class="dim">Якщо скани Szukaj w Archiwach не завантажуються, спробуйте VPN</p>';
 const localPic=key=>clips[key]||'';
 let db=null,dbState='Ініціалізація SQLite',visible=true,active=null,show=[],timer=0,view='houses',chosen=[],indexOffset=0,listOffset=0;
 const say=s=>{$('bubble').textContent=s;$('bubble').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('bubble').hidden=true,3100)};
@@ -119,11 +120,33 @@ function village(){map.setView(ll(W/2,H/2),fitZ(),{animate:false})}
 function start(){
  const size=map.getSize(),room=Math.max(.45,Math.min(2.55,(size.x-94)/317,(size.y-120)/68));
  const z=Math.max(4.25,FULL+Math.floor(4*Math.log2(room))/4);
- map.setView(ll(4151+(size.x<370?22:size.x<700?9:0),4863-(size.y<400?28:14)/2**(z-FULL)),z,{animate:false})
+ const church=cad.find(h=>h.p===77);
+ map.setView(ll(church.x,church.y),z-map.options.zoomDelta,{animate:false})
 }
 start();map.setMinZoom(fitZ());
 
 const group=L.layerGroup().addTo(map);
+// Кадастр 1851, ділянка 2057. Контур зчитано з тайлів 5/7/9 і 5/7/10.
+const cemetery=L.polygon([[3918,5109],[3976,5055],[4026,5104],[4012,5120],[3973,5154]]
+ .map(([x,y])=>ll(x,y)),{
+ color:'#12382f',weight:2.5,fillColor:'#ffb43f',fillOpacity:.14,
+ className:'cemetery',bubblingMouseEvents:false
+}).bindTooltip('Цвинтар · 2057',{sticky:true});
+function openCemetery(){
+ openDialog('Цвинтар','<p>На кадастровій мапі 1851 року цвинтар позначено хрестами на ділянці №2057, ліворуч від напису «St. Maria».</p><p class="dim">Межі приблизно відтворено за історичною мапою.</p>');
+}
+cemetery.on('click',openCemetery)
+ .on('mouseover',()=>cemetery.setStyle({fillOpacity:.32}))
+ .on('mouseout',()=>cemetery.setStyle({fillOpacity:.14}))
+ .on('add',()=>{
+  const path=cemetery.getElement();
+  path.setAttribute('role','button');
+  path.setAttribute('aria-label','Цвинтар · Ділянка 2057');
+  path.setAttribute('tabindex','0');
+  path.onkeydown=e=>{
+   if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openCemetery()}
+  };
+ });
 function corners(h){
  const t=h.ang*Math.PI/180,c=Math.cos(t),s=Math.sin(t);
  return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([dx,dy])=>ll(h.x+(c*h.w*dx-s*h.h*dy)/2,h.y+(s*h.w*dx+c*h.h*dy)/2));
@@ -131,18 +154,29 @@ function corners(h){
 function redraw(){
  if(!visible||!plots)return;
  group.clearLayers();
+ cemetery.addTo(group);
  const z=map.getZoom(),zoomed=z>=4.5,scale=2**(z-FULL),box=map.getBounds().pad(.14);
  const used=[],items=unique([active,...show].filter(h=>h&&h.pos&&box.contains(h.pos)));
  let low=0;
  for(const h of items){
   const sel=active===h,uncertain=h.status==='tentative',color=sel?'#b13412':uncertain?'#94501d':'#12382f',name=siteTitle(h)+' · '+owner(h)+' · Ділянка '+h.p+' · '+label(h);
+  const tooltip=h.no?'<strong>'+esc(siteTitle(h))+' · 1851</strong><br>'+esc(owner(h)):'';
   const point=map.latLngToContainerPoint(h.pos);
   if(zoomed){
    const c=corners(h);
    L.polygon(c,{color:'#fffceb',weight:5.1,fill:false,opacity:.95,interactive:false}).addTo(group);
    const rect=L.polygon(c,{weight:sel?3.6:2.35,color,dashArray:uncertain?'5 4':null,fillColor:'#ffb43f',fillOpacity:sel?.24:.07,className:'parcel parcel-'+h.p,bubblingMouseEvents:false}).addTo(group);
+   if(tooltip)rect.bindTooltip(tooltip,{sticky:true});
    rect.on('click',()=>pick(h.p)).on('mouseover',()=>rect.setStyle({fillOpacity:.39})).on('mouseout',()=>rect.setStyle({fillOpacity:sel?.24:.07}));
    const el=rect.getElement();el.setAttribute('aria-label',name);el.setAttribute('role','button');el.dataset.parcel=h.p;
+  }
+  if(h.p===77){
+   const icon=L.icon({className:'church-marker num-77',iconUrl:'assets/map/church_pin_small.webp',
+    // iconSize:[76,76],iconAnchor:[38,76]});
+    iconSize:[100,100],iconAnchor:[50,100]});
+   L.marker(h.pos,{icon,title:'Церква · Ділянка 77',zIndexOffset:5000,bubblingMouseEvents:false})
+    .on('click',()=>pick(h.p)).addTo(group).getElement().setAttribute('aria-label','Відкрити сторінку церкви · Ділянка 77');
+   continue;
   }
   const offset=Math.min(119,Math.round((Math.abs(h.w*Math.sin(h.ang*Math.PI/180))+Math.abs(h.h*Math.cos(h.ang*Math.PI/180)))*scale*.5)+35);
   const y=point.y-offset,x=point.x;
@@ -152,7 +186,8 @@ function redraw(){
   const text=h.no?'№'+h.no:h.p===76?'Дзв.':'Церква';
   const html=full?'<span class="flag">'+text+(uncertain?' ?':'')+'</span>':'<span class="pin"></span>';
   const ic=L.divIcon({className:'number num-'+h.p+(sel?' marked':'')+(uncertain?' uncertain':''),iconSize:full?[50,27]:[16,16],iconAnchor:full?[25,offset]:[8,8],html});
-  let marker=L.marker(h.pos,{icon:ic,keyboard:true,title:name,alt:name,zIndexOffset:sel?10000:full?2000:0,bubblingMouseEvents:false,autoPanOnFocus:false}).on('click',()=>pick(h.p)).addTo(group);
+  let marker=L.marker(h.pos,{icon:ic,keyboard:true,title:tooltip?'':name,alt:name,zIndexOffset:sel?10000:full?2000:0,bubblingMouseEvents:false,autoPanOnFocus:false}).on('click',()=>pick(h.p)).addTo(group);
+  if(tooltip)marker.bindTooltip(tooltip,{sticky:true});
   const el=marker.getElement();el.setAttribute('aria-label',name);el.addEventListener('keydown',ev=>{if(ev.key===' '){ev.preventDefault();pick(h.p)}});
  }
 }
@@ -245,7 +280,7 @@ function collect(){
  }
  shownE=events.filter(e=>evs.has(e));
  shownH=houses.filter(x=>x.objects.some(h=>matched.has(h)));
- q.additional=[...matched].filter(h=>h.no==null);
+ q.additional=[...matched].filter(h=>h.no==null&&h.p!==77);
  show=ordered([...matched].filter(h=>h.pos));
  q.keys=new Set(shownM.map(keyOf));q.matched=matched;
  return q;
@@ -354,7 +389,7 @@ function housePart(h,main){
  (risk?'<div class="notice">'+icon('triangle-alert')+risk+'</div>':'')+rowPic('p'+h.p,source)+
  '<div class="bottom">'+(h.pos?option('data-plot="'+h.p+'"','На мапі','rowbtn','map-pin'):'')+
  (h.map_url?url(h.map_url,'Аркуш мапи'):'')+url(h.protocol_url,'Протокол')+'</div>'+
- (h.m?'<div class="bottom">'+option('data-example="'+esc(h.surname_key)+'"','Усі згадки · '+esc(h.surname_key),'pill')+tag(h.m)+'</div>':'')+'</div>';
+ archiveHint+(h.m?'<div class="bottom">'+option('data-example="'+esc(h.surname_key)+'"','Усі згадки · '+esc(h.surname_key),'pill')+tag(h.m)+'</div>':'')+'</div>';
 }
 function pick(p){
  const h=byPlot.get(+p);if(!h)return;
@@ -395,7 +430,7 @@ $('close').onclick=()=>modal.close();
 modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}});
 function proofPic(title,caption,key,links,note){
  openDialog(title,'<p>'+caption+'</p><div class="recordTools"><div><button id="less" aria-label="Зменшити рядок">'+icon('minus')+'</button><button id="more" aria-label="Збільшити рядок">'+icon('plus')+'</button><button id="fit" aria-label="Умістити рядок">'+icon('scan')+'</button></div><div>'+links+'</div></div>'+
- '<div class="strip" tabindex="0"><img alt="'+esc(title)+'" src="'+localPic(key)+'"></div><p class="dim">'+note+'</p>',true);
+ '<div class="strip" tabindex="0"><img alt="'+esc(title)+'" src="'+localPic(key)+'"></div><p class="dim">'+note+'</p>'+archiveHint,true);
  const box=modal.querySelector('.strip'),pic=box.firstElementChild;
  let ratio=1;
  function adjust(to){
