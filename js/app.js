@@ -12,6 +12,10 @@ const url=(link,label)=>'<a class="action" href="'+esc(link)+'" target="_blank" 
 
 const [{units,sql,dbName},tiles,clips,fallback,cad]=await Promise.all(['meta','tiles','clips','snapshot','houses'].map(json));
 fallback.cad=cad;
+// Frontend page links from houses.json, independent of SQLite.
+const pageByParcel = new Map(
+ cad.filter(h => h.page_url).map(h => [Number(h.p), h.page_url])
+);
 const localPic=key=>clips[key]||'';
 let db=null,dbState='Ініціалізація SQLite',visible=true,active=null,show=[],timer=0,view='houses',chosen=[],indexOffset=0,listOffset=0;
 const say=s=>{$('bubble').textContent=s;$('bubble').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('bubble').hidden=true,3100)};
@@ -354,6 +358,8 @@ function housePart(h,main){
 }
 function pick(p){
  const h=byPlot.get(+p);if(!h)return;
+ const page=pageByParcel.get(+p);
+ if(page){window.location.assign(page);return;}
  if(modal.open)modal.close();
  if(!active){indexOffset=$('directory').scrollTop;listOffset=$('list').scrollTop}
  active=h;$('directory').hidden=true;$('person').hidden=false;

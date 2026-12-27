@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Історія, архітектура та інтерактивний 3D-тур дерев’яною церквою Покрови Пресвятої Богородиці в Бонарівці.">
+  <title>Церква Покрови · Бонарівка 1460</title>
+  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/church.css">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon/favicon.svg" />
+  <script defer src="js/church.js"></script>
+</head>
+<body class="church-page">
+  <header class="portal-header">
+    <a class="portal-brand" href="index.html">
+      <img alt="" class="logo" src="assets/img/bonarivka_church.webp">
+      <span>Бонарівка 1460</span>
+    </a>
+    <nav aria-label="Головна навігація" class="portal-nav">
+      <a href="index.html">Карта</a>
+      <a href="history.html">Історія</a>
+      <a href="sources.html">Джерела</a>
+      <a href="about.html">Про проєкт</a>
+      <a class="portal-support" href="https://send.monobank.ua/jar/AedtpJLyoS" target="_blank" rel="noopener noreferrer">♡ Підтримати проєкт</a>
+    </nav>
+  </header>
+  <main class="church-main">
+    <section class="church-hero" aria-labelledby="church-title">
+      <div class="hero-media">
+        <img class="hero-image" src="assets/church/church-aerial.webp" width="1920" height="870" alt="Дерев’яна церква Бонарівки серед зелених дерев, вигляд з висоти" fetchpriority="high">
+        <!-- To enable drone footage later, put the MP4 in assets/church/ and set data-src below. -->
+        <video class="hero-video" data-src="" muted loop playsinline preload="none" aria-hidden="true"></video>
+      </div>
+      <div class="hero-shade"></div>
+      <div class="hero-inner">
+        <a class="hero-back" href="index.html">← До карти Бонарівки</a>
+        <div class="hero-copy">
+          <!-- <p class="hero-place">Бонарівка · дерев’яна сакральна архітектура</p> -->
+          <h1 id="church-title">Церква Покрови<br><span>Пресвятої Богородиці</span></h1>
+          <p>Від першої церкви 1460 року до храму, який зберігся до наших днів.</p>
+          <a class="church-button church-button-light" href="#tour">Відвідати церкву в 3D <span aria-hidden="true">↘</span></a>
+        </div>
+        <div class="hero-bottom">
+          <a class="hero-credit" href="https://podkarpackie.travel/en/product/-greek-catholic-tserkov-in-bonarowka" target="_blank" rel="noopener noreferrer">Фото: Krystian Kłysewicz · Podkarpackie Travel</a>
+          <button type="button" class="video-toggle" hidden>Призупинити відео</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="church-wrap church-overview" id="history" aria-labelledby="history-title">
+      <div class="overview-copy">
+        <p class="church-kicker">Історія храму</p>
+        <h2 id="history-title">Свідок століть</h2>
+        <p class="church-lead">Історія церкви тісно переплетена з історією Бонарівки та її мешканців.</p>
+        <p>За польським реєстром пам’яток, перша церква у селі існувала вже в 1460 році. У 1630 році утворилася унійна парафія та постала нова святиня. Фрагменти її дерев’яних стін і вівтарної частини, ймовірно, збереглися в сучасному храмі.</p>
+        <p>Ґрунтовна перебудова 1841 року визначила значну частину його нинішнього вигляду. Наприкінці XIX століття храм доповнила дерев’яна вежа.</p>
+        <p>Під час переселень українців у 1940-х роках частину церковного начиння вивезли. Після цього колишня греко-католицька святиня стала римо-католицькою філіальною церквою парафії у Жизневі.</p>
+        <a class="church-text-link" href="history.html">Історія Бонарівки <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="overview-photo">
+        <img src="assets/church/church-front.webp" alt="Дерев’яна вежа церкви Покрови, вигляд із заходу" width="1200" height="900" loading="lazy" decoding="async">
+        <figcaption>Церква Покрови · сучасний вигляд</figcaption>
+      </figure>
+    </section>
+
+    <section class="church-chronology" aria-label="Ключові дати історії храму">
+      <div class="church-wrap chronology-grid">
+        <div><span>1460</span><p>Перша церква в Бонарівці</p></div>
+        <div><span>1630</span><p>Унійна парафія та новий храм</p></div>
+        <div><span>1841</span><p>Ґрунтовна перебудова</p></div>
+        <div><span>1898</span><p>Розписи Павла Богданського</p></div>
+      </div>
+    </section>
+
+    <section class="church-wrap architecture" aria-labelledby="architecture-title">
+      <div>
+        <p class="church-kicker">Архітектура та мистецтво</p>
+        <h2 id="architecture-title">За дерев’яними стінами</h2>
+        <p class="church-lead">Дерев’яний храм зберігає сакральне мистецтво різних поколінь.</p>
+      </div>
+      <div class="architecture-details">
+        <article>
+          <h3>Архітектура</h3>
+          <p>Нава й вівтарна частина зведені зі зрубу на кам’яному фундаменті. Вежа має стовпову конструкцію й ґонтове покриття. Над навою — дерев’яна стеля з плавним переходом до стін.</p>
+        </article>
+        <article>
+          <h3>Поліхромія</h3>
+          <p>У 1898 році Павло Богданський створив орнаментальні й фігуративні розписи. У 1933 році Павло Запорізький виконав фриз на стелі вівтарної частини. У 1994–2004 роках розписи та начиння реставрували.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="church-tour" id="tour" aria-labelledby="tour-title">
+      <div class="church-wrap">
+        <div class="tour-heading">
+          <div><p class="church-kicker">Віртуальний тур</p><h2 id="tour-title">Зайдіть до храму</h2></div>
+          <p>Огляньте інтер’єр, розписи та деталі святині в інтерактивному 3D-просторі.</p>
+        </div>
+        <div class="tour-frame">
+          <iframe src="https://my.matterport.com/show/?m=humLTipgBM9&amp;wh=0" title="3D-тур церквою Покрови в Бонарівці" loading="lazy" allowfullscreen allow="autoplay; fullscreen; web-share; xr-spatial-tracking"></iframe>
+        </div>
+        <div class="tour-meta">
+          <span>3D-модель · Matterport Discover</span>
+          <a href="https://discover.matterport.com/space/humLTipgBM9" target="_blank" rel="noopener noreferrer">Відкрити тур в окремій вкладці ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="church-wrap parish" aria-labelledby="parish-title">
+      <div class="parish-heading">
+        <h2 id="parish-title">Парохи Бонарівки</h2>
+        <p>За наявним списком, 1828–1936 роки.</p>
+      </div>
+      <ul class="pastor-list" aria-label="Парохи та роки служіння">
+          <li><span class="pastor-name">Василь Глушкевич</span><span class="pastor-years"><span>1828–1829</span></span></li>
+          <li class="pastor-vacant"><span class="pastor-name">Посада вакантна</span><span class="pastor-years"><span>1830–1831</span></span></li>
+          <li><span class="pastor-name">Михайло Юрчакевич</span><span class="pastor-years"><span>1832–1837</span></span></li>
+          <li><span class="pastor-name">Іван Котович</span><span class="pastor-years"><span>1837–1839</span><span>1839–1864</span></span></li>
+          <li><span class="pastor-name">Юліян Хиляк</span><span class="pastor-years"><span>1864–1865</span></span></li>
+          <li><span class="pastor-name">Яким Савчин</span><span class="pastor-years"><span>1865–1877</span></span></li>
+          <li><span class="pastor-name">Антін Масляник</span><span class="pastor-years"><span>1877–1878</span><span>1878–1887</span></span></li>
+          <li><span class="pastor-name">Євстахій Пелех</span><span class="pastor-years"><span>1887–1889</span><span>1889–1895</span></span></li>
+          <li><span class="pastor-name">Іван Мудрий</span><span class="pastor-years"><span>1895–1896</span><span>1896–1924</span></span></li>
+          <li><span class="pastor-name">Олексій Хархаліс</span><span class="pastor-years"><span>1925–1927</span></span></li>
+          <li><span class="pastor-name">Іван Клюфас</span><span class="pastor-years"><span>1927–1945</span></span></li>
+      </ul>
+      <!-- <p class="parish-source">За наданим фрагментом історичного видання. Окремі періоди служіння збережено так, як їх подано в джерелі. Відомості після 1936 року у цьому фрагменті відсутні.</p> -->
+      <!-- <p class="parish-context">У цьому ж джерелі найдавнішу згадку парафії датовано 1684 роком, тоді як польський реєстр пам’яток вказує на її утворення 1630 року. У 1934 році парафію підпорядковано адміністрації Лемківщини.</p> -->
+    </section>
+
+    <section class="church-wrap church-sources" aria-labelledby="church-source-title">
+      <h2 id="church-source-title">Джерела</h2>
+      <ul>
+        <li><a href="https://zabytek.pl/pl/obiekty/bonarowka-cerkiew-greckokatolicka-pw-opieki-matki-boskiej" target="_blank" rel="noopener noreferrer">Zabytek.pl · реєстр пам’яток Польщі ↗</a></li>
+        <li><a href="https://podkarpackie.travel/en/product/-greek-catholic-tserkov-in-bonarowka" target="_blank" rel="noopener noreferrer">Podkarpackie Travel · Греко-католицька церква в Бонарівці ↗</a></li>
+        <li><a href="https://discover.matterport.com/space/humLTipgBM9" target="_blank" rel="noopener noreferrer">Matterport Discover · 3D-тур ↗</a></li>
+      </ul>
+      <a class="church-text-link" href="index.html">← Повернутися до кадастрової карти</a>
+    </section>
+  </main>
+  <footer class="church-footer"><span>© Бонарівка 1460</span><a href="mailto:alex.yatseiko@gmail.com">Написати розробнику</a></footer>
+</body>
+</html>
