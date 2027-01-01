@@ -1,0 +1,20 @@
+main {max-width:1160px;padding:clamp(28px,5vw,58px) clamp(16px,4vw,42px)}
+h1 {margin:8px 0;font-size:clamp(36px,5vw,64px);line-height:1.1;letter-spacing:-.035em}
+.intro {max-width:68ch;margin:14px 0 24px}
+.stamp {color:#795b25;font-size:13px;font-weight:650;letter-spacing:.08em;text-transform:uppercase}
+.search:not([hidden]) {display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-top:1px solid #d9d2bf;padding:20px 0}
+input {width:min(100%,420px);padding:10px 14px;font:inherit;color:inherit;border:1px solid #aba995;border-radius:8px;background:#fffdf7}
+output,.latin {color:#53685e}
+.register {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,410px),1fr));gap:20px}
+article {padding:clamp(18px,3vw,30px);border:1px solid #dfd6c3;border-radius:12px;background:#fdf9f0;overflow-wrap:anywhere;font-size:16px}
+article:not([hidden]) {display:flex;flex-direction:column}
+h2 {font-size:30px;line-height:1.15;margin:12px 0 2px}
+.latin {font:italic 18px Georgia,serif}
+.place {font-weight:600;margin-top:18px}
+article p {margin:8px 0 20px}
+details {margin-top:auto;border-top:1px solid #dfd6c3;padding-top:12px}
+summary,a {color:#205c4c;font-weight:600;cursor:pointer}
+details p {font-size:15px;margin-bottom:6px}
+@media(max-width:480px){.portal-brand .logo{width:64px}}
+article:target {outline:2px solid #927b49;scroll-margin:16px}
+article .family {margin-top:0}

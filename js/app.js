@@ -27,7 +27,10 @@ const ordered=a=>[...a].sort((a,b)=>(a.no||999)-(b.no||999)||a.p-b.p);
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const villageName='Бонарівка';
 const yr=e=>e.event_date.slice(0,4);
-const sourceLabel=(e,label)=>e.original_url.includes('/jednostka/')?'Архівна книга · скан №'+e.scan:label;
+// IDs 100000 + n distinguish the 1899–1944 death register from birth scans.
+const deathBook=e=>e.scan>=100000&&e.scan<200000;
+const scanLabel=e=>deathBook(e)?'Смерті 1899–1944 · скан №'+(e.scan-100000):'Скан '+e.scan;
+const sourceLabel=(e,label)=>deathBook(e)?scanLabel(e)+' · фрагмент':e.original_url.includes('/jednostka/')?'Архівна книга · скан №'+e.scan:label;
 const stripKey=e=>'m'+e.scan+'-'+e.row_on_scan;
 const stamp=e=>e.event_date.length===7?'Жовтень 1824':date(e.event_date)+(e.check_date?' ?':'');
 const site=h=>h.no?'№'+h.no:h.p===76?'Дзв.':h.p===77?'Церква':'—';
@@ -521,7 +524,7 @@ function eventDetail(e,id=''){
  const details=[e.secondary_date?cap(e.secondary_type)+' · '+date(e.secondary_date):'',e.age_text?'Вік · '+esc(e.age_text):''].filter(Boolean).join(' · ');
  openDialog(cap(e.event_type)+' · '+stamp(e),'<h3>'+esc(e.title_uk)+'</h3><p class="details">'+lines+'</p><div class="dim">'+details+'</div>'+
  (e.review_note?'<div class="linknote">'+esc(e.review_note)+'</div>':'')+same+
- rowPic(stripKey(e),'Скан '+e.scan+' · рядок '+e.row_on_scan)+
+ rowPic(stripKey(e),scanLabel(e)+' · рядок '+e.row_on_scan)+
  '<div class="proofnote">'+esc(e.excerpt_latin)+'</div>'+url(e.original_url,sourceLabel(e,'Оригінал зі сховища'))+
  '<div class="microlabel">Люди в записі · '+e.ms.length+'</div><div class="details">'+x+'</div><p class="clue">* Прізвище встановлене за родинним зв’язком. Знак питання означає невпевнене прочитання.</p>'+
  e.ms.map(relatedHTML).join('')+'<div class="micro">'+(chosen.length===2?option('data-compare="1"','Порівняти вибране','pill','columns-2'):'')+'</div>');
@@ -554,7 +557,7 @@ function compareCard(m,num){
  '<div class="helpbox">'+(properties.length?properties.join('<br>'):'У цьому рядку родичів особи не встановлено.')+'</div>'+
  (m.maiden_key?'<div class="dim">Дівоче прізвище · '+esc(m.maiden_basis)+'</div>':'')+
  (e?'<div class="dim">'+esc(m.surname_basis)+'</div>':'')+
- rowPic(key,h?'Протокол · скан '+h.ps+' / '+h.p:'Скан '+e.scan+' · рядок '+e.row_on_scan)+
+ rowPic(key,h?'Протокол · скан '+h.ps+' / '+h.p:scanLabel(e)+' · рядок '+e.row_on_scan)+
  '<div class="bottom">'+(h?houseJump(h):eventLink(e))+url(h?h.protocol_url:e.original_url,h?'Оригінал':sourceLabel(e,'Оригінал'))+'</div>'+
  (e?.review_note?'<div class="clue">'+esc(e.review_note)+'</div>':'')+'</div>'
 }
@@ -580,7 +583,12 @@ $('compare').onclick=()=>compare([...chosen]);
 $('clearPins').onclick=()=>{chosen=[];updateTray()};
 function info(){
  returnTo=info;
- const tally=data.coverage.map(d=>'<div class="pairrow">'+url(d.original_url,sourceLabel(d,'Скан '+d.scan))+'<span>'+esc(d.record_type)+' · '+d.indexed_rows+' з '+d.counted_rows+'</span></div>').join('');
+ const tally=data.coverage.map(d=>{
+  const note=localPic('m'+d.scan+'-note');
+  const count=d.counted_rows?' · '+d.indexed_rows+' з '+d.counted_rows:'';
+  return '<div class="pairrow">'+url(d.original_url,sourceLabel(d,'Скан '+d.scan))+
+   '<span>'+esc(d.record_type)+count+(note?'<br>'+url(note,'Переглянути фрагмент'):'')+'</span></div>';
+ }).join('');
  openDialog('Як читати атлас','<div class="microlabel">Бонарівка · Bonarówka</div>'+
  '<p>Введіть одне прізвище або повне ім’я. Пошук упізнає, наприклад, Лиско, Lisko та Łysko. Дівочі прізвища теж індексовані. Пошук враховує деякі варіанти імен, наприклад Теодосія й Теодозія. У меню «Ще» можна додати ім’я або прізвище родича. Виберіть «Пара», щоб знайти подружжя або спільних батьків дитини. Для пошуку свідка чи будь-кого поруч виберіть «У тому ж записі».</p>'+
  '<div class="microlabel">Мапа та протокол · 1851</div>'+
